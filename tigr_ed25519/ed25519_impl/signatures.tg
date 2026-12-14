@@ -24,8 +24,8 @@
 # canonical `tigr-bytesutil/hexcodec.tg`.
 #
 # UPDATE (2026-12-02 import hygiene pass): this split file is now the real
-# entry point. It imports sha512.tg and gf25519_and_points.tg from this
-# directory and `hexcodec` from tigr-bytesutil through TIGR_PATH (the
+# entry point. It imports the root modules sha512.tg and
+# gf25519_and_points.tg, and `hexcodec` from tigr-bytesutil through TIGR_PATH (the
 # same-directory hexcodec.tg copy was deleted - two copies of one module in
 # one program collide, E0907). `import random` was also missing here.
 # `combined_and_verified.tg` is the historical single-file build; the

@@ -1,6 +1,8 @@
 # tigr-ed25519
 
-Ed25519 digital signatures and X25519 Diffie-Hellman key exchange in pure Tigr. Keys and messages are hex-encoded strings.
+Ed25519 (RFC 8032) key generation, signing and verification in pure Tigr. Seeds, keys, messages and signatures are lowercase hex strings; a byte-list API is also available.
+
+**Not a hardened implementation:** it is not constant-time, `signing_key_generate` does not use a cryptographic random generator, and malformed hex is not rejected. Read [Security and limits](tigr_ed25519/docs/security.md) before using it.
 
 ## Install
 
@@ -11,58 +13,28 @@ daomai install tigr-ed25519
 ## Quick start
 
 ```tigr
-import ed25519_api
+from tigr_ed25519 import signing_key_from_bytes
 
-# Generate a keypair
-sk = ed25519_api.signing_key_generate()
-vk = sk.verifying_key()
+def main() -> None:
+    # A public test seed from RFC 8032. Never use it for real data.
+    sk = signing_key_from_bytes("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb")
+    vk = sk.verifying_key()
+    signature: str = sk.sign("72")                 # the message is the single byte 0x72
+    print(vk.to_bytes())                           # 3d4017c3...
+    print(str(vk.verify("72", signature)))         # True
 
-# Sign a message (hex-encoded bytes)
-msg_hex: str = "deadbeef"
-sig_hex: str = sk.sign(msg_hex)
-
-# Verify
-ok: bool = vk.verify(msg_hex, sig_hex)
-print(str(ok))   # True
-
-# Load an existing key from hex seed
-sk2 = ed25519_api.signing_key_from_bytes(sk.to_bytes())
+main()
 ```
 
-## API
+The `tigr_ed25519` import is newer than release v0.1.7. With v0.1.7, write `from ed25519_api import ...` instead; it has the same names.
 
-### `signing_key_generate() -> SigningKey`
-Generate a new random signing key.
+## Imports
 
-### `signing_key_from_bytes(seed_hex: str) -> SigningKey`
-Load a signing key from a 32-byte hex-encoded seed.
+| Import | Gives | Page |
+|---|---|---|
+| `tigr_ed25519` | `SigningKey`, `VerifyingKey` and the byte-list functions | [Signing and verifying](tigr_ed25519/docs/signing.md) |
+| `ed25519_api` | the same API plus its scalar and byte helpers | [Signing and verifying](tigr_ed25519/docs/signing.md) |
+| `sha512` | SHA-512 | [Primitives](tigr_ed25519/docs/primitives.md#sha512) |
+| `gf25519_and_points` | field and curve point arithmetic | [Primitives](tigr_ed25519/docs/primitives.md#gf25519_and_points) |
 
-### `SigningKey`
-A 32-byte Ed25519 signing key.
-
-- `sign(message_hex: str) -> str` — Sign a hex-encoded message; returns a 64-byte hex signature.
-- `verifying_key() -> VerifyingKey` — Derive the corresponding public key.
-- `to_bytes() -> str` — Return the hex-encoded seed.
-
-### `VerifyingKey`
-A 32-byte Ed25519 public key.
-
-- `verify(message_hex: str, signature_hex: str) -> bool` — Return `True` when the signature is valid.
-- `to_bytes() -> str` — Return the hex-encoded public key.
-
-### Low-level helpers
-
-- `sign_bytes(seed: list[int], message: list[int]) -> list[int]` — Raw sign over byte lists.
-- `verify_bytes(pk: list[int], message: list[int], signature: list[int]) -> bool` — Raw verify.
-- `derive_public_key_bytes(seed: list[int]) -> list[int]` — Derive public key from seed bytes.
-
-## Platform support
-
-| Platform | Status |
-|----------|--------|
-| Windows x64 | ✅ |
-| Linux x64 | ✅ |
-| Android ARM64 | ✅ |
-
-## License
-MIT or Apache-2.0 — see LICENSE files.
+Full index: [tigr_ed25519/docs/README.md](tigr_ed25519/docs/README.md). Licence: [MIT](tigr_ed25519/LICENSE).
