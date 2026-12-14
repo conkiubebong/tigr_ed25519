@@ -1,0 +1,130 @@
+# Seeds, byte lists and hex text from outside must be refused, never read as something else.
+# Exit status 1 when a check fails. Needs tigr-bytesutil on the module path.
+import sys
+
+from tigr_ed25519 import SigningKey, VerifyingKey, signing_key_from_bytes, derive_public_key_bytes, sign_bytes, verify_bytes
+
+failed: list[str] = []
+
+def check(name: str, ok: bool) -> None:
+    print(name + ": " + str(ok))
+    if not ok:
+        failed.append(name)
+
+def seed_refused(seed_hex: str) -> bool:
+    try:
+        sk = signing_key_from_bytes(seed_hex)
+    except ValueError:
+        return True
+    return False
+
+def mutated_seed_refused(seed_hex: str) -> bool:
+    sk = signing_key_from_bytes("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb")
+    sk.seed_hex = seed_hex
+    refused: int = 0
+    try:
+        pk = sk.verifying_key()
+    except ValueError:
+        refused += 1
+    try:
+        sig: str = sk.sign("72")
+    except ValueError:
+        refused += 1
+    return refused == 2
+
+def message_refused(sk: SigningKey, message_hex: str) -> bool:
+    try:
+        sig: str = sk.sign(message_hex)
+    except ValueError:
+        return True
+    return False
+
+def seed_bytes_refused(seed: list[int]) -> bool:
+    refused: int = 0
+    message: list[int] = [1]
+    try:
+        pk = derive_public_key_bytes(seed)
+    except ValueError:
+        refused += 1
+    try:
+        sig = sign_bytes(seed, message)
+    except ValueError:
+        refused += 1
+    return refused == 2
+
+def message_bytes_refused(seed: list[int], message: list[int]) -> bool:
+    try:
+        sig = sign_bytes(seed, message)
+    except ValueError:
+        return True
+    return False
+
+def zeros(n: int) -> list[int]:
+    out: list[int] = []
+    for i in range(n):
+        out.append(0)
+    return out
+
+def with_value(values: list[int], at: int, value: int) -> list[int]:
+    out: list[int] = []
+    for v in values:
+        out.append(v)
+    out[at] = value
+    return out
+
+def main() -> None:
+    # RFC 8032 section 7.1 TEST 2.
+    seed_hex: str = "4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb"
+    pk_hex: str = "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
+    sig_hex: str = "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"
+    sk = signing_key_from_bytes(seed_hex)
+    vk = VerifyingKey(pk_hex)
+    check("valid input still signs", sk.sign("72") == sig_hex)
+    check("valid input still verifies", vk.verify("72", sig_hex))
+
+    check("empty seed refused", seed_refused(""))
+    check("31-byte seed refused", seed_refused(seed_hex[0:62]))
+    check("33-byte seed refused", seed_refused(seed_hex + "00"))
+    check("uppercase seed refused", seed_refused("4CCD089B28FF96DA9DB6C346EC114E0F5B8A319F35ABA624DA8CF6ED4FB8A6FB"))
+    check("non-hex seed refused", seed_refused("zz" + seed_hex[2:64]))
+    check("odd seed refused", seed_refused(seed_hex[0:63]))
+    check("changed short seed refused", mutated_seed_refused("00"))
+    check("changed non-hex seed refused", mutated_seed_refused("zz" + seed_hex[2:64]))
+
+    check("uppercase message not signed", message_refused(sk, "AB"))
+    check("non-hex message not signed", message_refused(sk, "zz"))
+    check("odd message not signed", message_refused(sk, "7"))
+
+    # "zz" used to be read as the byte 0, so a signature of 00 covered it.
+    zero_sig: str = sk.sign("00")
+    check("non-hex message not verified", not vk.verify("zz", zero_sig))
+    check("uppercase message not verified", not vk.verify("AB", zero_sig))
+    check("odd message not verified", not vk.verify("7", sig_hex))
+    check("odd signature not verified", not vk.verify("72", sig_hex[0:127]))
+    check("uppercase signature not verified", not vk.verify("72", "92A009A9" + sig_hex[8:128]))
+    check("non-hex public key not verified", not VerifyingKey("zz" + pk_hex[2:64]).verify("72", sig_hex))
+    check("odd public key not verified", not VerifyingKey(pk_hex[0:63]).verify("72", sig_hex))
+
+    check("31-byte seed list refused", seed_bytes_refused(zeros(31)))
+    check("33-byte seed list refused", seed_bytes_refused(zeros(33)))
+    check("seed value 256 refused", seed_bytes_refused(with_value(zeros(32), 0, 256)))
+    check("seed value -1 refused", seed_bytes_refused(with_value(zeros(32), 31, -1)))
+    check("message value 256 not signed", message_bytes_refused(zeros(32), with_value(zeros(1), 0, 256)))
+
+    seed: list[int] = zeros(32)
+    pk = derive_public_key_bytes(seed)
+    message: list[int] = zeros(1)
+    signature = sign_bytes(seed, message)
+    check("byte signature verifies", verify_bytes(pk, message, signature))
+    check("message value 256 not verified", not verify_bytes(pk, with_value(message, 0, 256), signature))
+    # The same number S with 256 moved from byte 33 into byte 32: a second signature.
+    signature[32] = signature[32] + 256
+    signature[33] = signature[33] - 1
+    check("out-of-range signature not verified", not verify_bytes(pk, message, signature))
+
+    if len(failed) > 0:
+        print("FAILED " + str(len(failed)) + " checks")
+        sys.exit(1)
+    print("all checks passed")
+
+main()

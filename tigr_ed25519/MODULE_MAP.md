@@ -14,7 +14,7 @@ Install with `daomai install tigr-ed25519`. Imports: `tigr_ed25519` (from the ne
 | Derive keys, sign and verify using byte lists | `derive_public_key_bytes`, `sign_bytes`, `verify_bytes` | `tigr_ed25519/ed25519_impl/signatures.tg` |
 | Compute SHA-512 hashes | `sha512` | `tigr_ed25519/ed25519_impl/hash/sha512.tg` |
 
-Use a trusted 32-byte seed for real signing keys. The hex API accepts complete even-length lowercase hex. `signing_key_generate` is for tests.
+A seed is exactly 32 bytes. The hex API accepts even-length lowercase hex and refuses anything else. `signing_key_generate` uses the Windows system generator and traps on Linux.
 
 ## Source ownership
 
@@ -93,11 +93,10 @@ Use a trusted 32-byte seed for real signing keys. The hex API accepts complete e
 - `ed25519_api.tg` → `tigr_ed25519.ed25519_impl.signatures`
 - `ed25519_api.tg` → `gf25519_and_points`
 - `ed25519_api.tg` → `hexcodec`
-- `ed25519_api.tg` → `random`
 - `ed25519_api.tg` → `sha512`
 - `gf25519_and_points.tg` → `tigr_ed25519.ed25519_impl.curve.points`
 - `sha512.tg` → `tigr_ed25519.ed25519_impl.hash.sha512`
 - `tigr_ed25519/ed25519_impl/signatures.tg` → `gf25519_and_points`
 - `tigr_ed25519/ed25519_impl/signatures.tg` → `hexcodec`
-- `tigr_ed25519/ed25519_impl/signatures.tg` → `random`
+- `tigr_ed25519/ed25519_impl/signatures.tg` → `mem`
 - `tigr_ed25519/ed25519_impl/signatures.tg` → `sha512`

@@ -1,0 +1,43 @@
+# signing_key_generate must take its seed from the operating system generator. Windows only:
+# on Linux the call traps. Exit status 1 when a check fails.
+import random
+import sys
+
+from tigr_ed25519 import signing_key_generate
+
+failed: list[str] = []
+
+def check(name: str, ok: bool) -> None:
+    print(name + ": " + str(ok))
+    if not ok:
+        failed.append(name)
+
+def is_seed_text(text: str) -> bool:
+    if len(text) != 64:
+        return False
+    digits: str = "0123456789abcdef"
+    for c in text:
+        if c not in digits:
+            return False
+    return True
+
+def main() -> None:
+    random.seed(1)
+    first: str = signing_key_generate().to_bytes()
+    random.seed(1)
+    second: str = signing_key_generate().to_bytes()
+    check("seeding random does not repeat a key", first != second)
+    check("seed is 32 bytes of hex", is_seed_text(first) and is_seed_text(second))
+
+    fresh = signing_key_generate()
+    fresh_vk = fresh.verifying_key()
+    signature: str = fresh.sign("deadbeef")
+    check("generated key signs and verifies", fresh_vk.verify("deadbeef", signature))
+    check("generated key rejects another message", not fresh_vk.verify("deadbeee", signature))
+
+    if len(failed) > 0:
+        print("FAILED " + str(len(failed)) + " checks")
+        sys.exit(1)
+    print("all checks passed")
+
+main()

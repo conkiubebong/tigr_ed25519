@@ -11,7 +11,7 @@ Import from `tigr_ed25519`. The older import `ed25519_api` exports the same name
 | Signature (`R` followed by `S`) | 64 bytes | 128 |
 | Message | any length | two per byte |
 
-Hex must be lowercase and of even length. The library does not check this; see [input handling](security.md#input-handling).
+Hex must be lowercase and of even length. Anything else is refused; see [input handling](security.md#input-handling).
 
 ## Keys
 
@@ -19,7 +19,7 @@ Hex must be lowercase and of even length. The library does not check this; see [
 |---|---|
 | `signing_key_from_bytes(seed_hex: str)` | `SigningKey` for the given seed |
 | `SigningKey(seed_hex: str)` | the same |
-| `signing_key_generate()` | `SigningKey` with a new seed, [not safe for real keys](security.md#key-generation) |
+| `signing_key_generate()` | `SigningKey` with a new random seed, [Windows only](security.md#key-generation) |
 | `SigningKey.to_bytes()` | the seed as hex |
 | `SigningKey.verifying_key()` | `VerifyingKey` with the public key |
 | `VerifyingKey(pk_hex: str)` | `VerifyingKey` for a public key you received |
@@ -29,7 +29,7 @@ Despite the names, `to_bytes` returns a hex `str`, not a byte list.
 
 ## Sign and verify
 
-`SigningKey.sign(message_hex: str) -> str` returns the signature as hex. `VerifyingKey.verify(message_hex: str, signature_hex: str) -> bool` returns `False` for a bad signature; it does not raise.
+`SigningKey.sign(message_hex: str) -> str` returns the signature as hex. `VerifyingKey.verify(message_hex: str, signature_hex: str) -> bool` returns `False` for a bad signature or malformed hex; it does not raise. `sign` raises `ValueError` for malformed hex.
 
 The sender and the receiver usually hold different things: the sender has the seed, the receiver has only the public key.
 
@@ -82,6 +82,7 @@ main()
 `verify_bytes` (and so `VerifyingKey.verify`) returns `False` when:
 
 - the signature is not 64 bytes or the public key is not 32 bytes;
+- a value in any of the three lists is outside 0 to 255;
 - `S`, the second half of the signature, is not less than the group order (RFC 8032 section 5.1.7), so `S + L` variants of a valid signature are refused;
 - the public key does not decode to a curve point;
 - the recomputed `R` differs from the first half of the signature.

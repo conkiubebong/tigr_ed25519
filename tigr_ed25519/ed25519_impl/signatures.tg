@@ -11,10 +11,13 @@
 # hardened implementation. Known gaps vs. a production Ed25519 library:
 #  - no constant-time arithmetic (branches on secret-dependent bits, unlike
 #    TweetNaCl's sel25519/cswap which this port replaced with plain branches
-#    because Tigr Array[T,N] parameters are copied, not passed by reference);
-#  - SigningKey.generate() uses `random.randint`, which is `rand`-crate-backed
-#    (tigr_sema/src/random_mod.rs) but not confirmed to be a CSPRNG -- real
-#    key generation needs a cryptographically secure RNG.
+#    because Tigr Array[T,N] parameters are copied, not passed by reference).
+#
+# signing_key_generate takes its seed from BCryptGenRandom (Windows). On Linux
+# that call traps, so no key is made; the rest of the module works there.
+#
+# Seeds and hex text are checked before use: tigr-bytesutil's hex_to_bytes
+# reads an unknown character (uppercase too) as zero.
 #
 # CONSOLIDATION (2026-12-02 cross-repo duplication audit): the hex<->bytes
 # codec that used to be hand-rolled here (hex_char_value/hex_to_bytes/
@@ -32,11 +35,55 @@
 # same RFC 8032 checks now run against the split modules in
 # test_ed25519.tg.
 
-import random as ed25519_random
+import mem
 
 from hexcodec import hex_to_bytes, bytes_to_hex
 from sha512 import sha512
 from gf25519_and_points import point_add, scalarmult, scalarbase, pack_point, unpackneg, point_decompress_ok
+
+# Own Tigr name, so a program may declare BCryptGenRandom itself.
+@extern("C", dll="bcrypt.dll", name="BCryptGenRandom")
+def ed25519_bcrypt_gen_random(algorithm: int, buffer: int, size: u32, flags: u32) -> i32:
+    pass
+
+# 32 bytes from the system-preferred generator (flag 2). Raises OSError on failure.
+def ed25519_os_seed() -> list[int]:
+    block: int = mem.alloc(32)
+    status: i32 = ed25519_bcrypt_gen_random(0, block, u32(32), u32(2))
+    if status != i32(0):
+        mem.free(block)
+        raise OSError("BCryptGenRandom failed")
+    seed: list[int] = []
+    for i in range(32):
+        seed.append(mem.read_u8(block + i))
+        mem.write_u8(block + i, 0)
+    mem.free(block)
+    return seed
+
+def ed25519_is_hex(text: str) -> bool:
+    if len(text) % 2 != 0:
+        return False
+    digits: str = "0123456789abcdef"
+    for c in text:
+        if c not in digits:
+            return False
+    return True
+
+def ed25519_is_bytes(data: list[int]) -> bool:
+    for b in data:
+        if b < 0 or b > 255:
+            return False
+    return True
+
+# The error messages never quote the value: it may be a private key or a secret message.
+def ed25519_require_seed(seed: list[int]) -> None:
+    if len(seed) != 32 or not ed25519_is_bytes(seed):
+        raise ValueError("Ed25519 seed must be 32 bytes (0 to 255)")
+
+def ed25519_seed_from_hex(seed_hex: str) -> list[int]:
+    if len(seed_hex) != 64 or not ed25519_is_hex(seed_hex):
+        raise ValueError("Ed25519 seed must be 64 lowercase hex characters")
+    return hex_to_bytes(seed_hex)
 
 def clamp_scalar(d: list[int]) -> list[int]:
     out: list[int] = []
@@ -124,12 +171,16 @@ def reduce64(r: list[int]) -> list[int]:
 # -- Core sign/verify/keygen, all on hex-encoded str (see module doc above).
 
 def derive_public_key_bytes(seed: list[int]) -> list[int]:
+    ed25519_require_seed(seed)
     d = sha512(seed)
     a = clamp_scalar(d)
     p = scalarbase(a)
     return pack_point(p)
 
 def sign_bytes(seed: list[int], message: list[int]) -> list[int]:
+    ed25519_require_seed(seed)
+    if not ed25519_is_bytes(message):
+        raise ValueError("Ed25519 message values must be 0 to 255")
     d = sha512(seed)
     a = clamp_scalar(d)
     prefix = slice_bytes(d, 32, 64)
@@ -185,6 +236,9 @@ def verify_bytes(pk: list[int], message: list[int], signature: list[int]) -> boo
         return False
     if len(pk) != 32:
         return False
+    # An S byte above 255 would pass scalar_is_canonical and give a second signature.
+    if not (ed25519_is_bytes(pk) and ed25519_is_bytes(message) and ed25519_is_bytes(signature)):
+        return False
     r_bytes = slice_bytes(signature, 0, 32)
     s_bytes = slice_bytes(signature, 32, 64)
     if not scalar_is_canonical(s_bytes):
@@ -233,6 +287,8 @@ class VerifyingKey:
         return self.pk_hex
 
     def verify(self, message_hex: str, signature_hex: str) -> bool:
+        if not (ed25519_is_hex(self.pk_hex) and ed25519_is_hex(message_hex) and ed25519_is_hex(signature_hex)):
+            return False
         pk = hex_to_bytes(self.pk_hex)
         message = hex_to_bytes(message_hex)
         signature = hex_to_bytes(signature_hex)
@@ -240,18 +296,21 @@ class VerifyingKey:
 
 class SigningKey:
     def __init__(self, seed_hex: str):
+        checked = ed25519_seed_from_hex(seed_hex)
         self.seed_hex = seed_hex
 
     def to_bytes(self) -> str:
         return self.seed_hex
 
     def verifying_key(self) -> VerifyingKey:
-        seed = hex_to_bytes(self.seed_hex)
+        seed = ed25519_seed_from_hex(self.seed_hex)
         pk = derive_public_key_bytes(seed)
         return VerifyingKey(bytes_to_hex(pk))
 
     def sign(self, message_hex: str) -> str:
-        seed = hex_to_bytes(self.seed_hex)
+        seed = ed25519_seed_from_hex(self.seed_hex)
+        if not ed25519_is_hex(message_hex):
+            raise ValueError("Ed25519 message must be lowercase hex of even length")
         message = hex_to_bytes(message_hex)
         sig = sign_bytes(seed, message)
         return bytes_to_hex(sig)
@@ -260,9 +319,4 @@ def signing_key_from_bytes(seed_hex: str) -> SigningKey:
     return SigningKey(seed_hex)
 
 def signing_key_generate() -> SigningKey:
-    seed: list[int] = []
-    i = 0
-    while i < 32:
-        seed.append(ed25519_random.randint(0, 255))
-        i = i + 1
-    return SigningKey(bytes_to_hex(seed))
+    return SigningKey(bytes_to_hex(ed25519_os_seed()))

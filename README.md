@@ -2,7 +2,9 @@
 
 Ed25519 (RFC 8032) key generation, signing and verification in pure Tigr. Seeds, keys, messages and signatures are lowercase hex strings; a byte-list API is also available.
 
-**Not a hardened implementation:** it is not constant-time, `signing_key_generate` does not use a cryptographic random generator, and malformed hex is not rejected. Read [Security and limits](tigr_ed25519/docs/security.md) before using it.
+**Not a hardened implementation:** it is not constant-time. `signing_key_generate` works on Windows only. Read [Security and limits](tigr_ed25519/docs/security.md) before using it.
+
+**Release v0.1.7 and earlier:** `signing_key_generate` makes guessable private keys, and malformed hex is not rejected. Do not use keys generated with them. The fix is on `main` and not yet released.
 
 ## Install
 

@@ -1,7 +1,7 @@
 # The main import tigr_ed25519 gives the same API as ed25519_api. RFC 8032 section 7.1 TEST 1
 # (empty message).
 from hexcodec import hex_to_bytes, bytes_to_hex
-from tigr_ed25519 import SigningKey, VerifyingKey, signing_key_from_bytes, signing_key_generate, derive_public_key_bytes, sign_bytes, verify_bytes
+from tigr_ed25519 import SigningKey, VerifyingKey, signing_key_from_bytes, derive_public_key_bytes, sign_bytes, verify_bytes
 
 seed_hex = "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
 pk_hex = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
@@ -18,6 +18,3 @@ pk = derive_public_key_bytes(seed)
 print("package byte pk match: " + str(bytes_to_hex(pk) == pk_hex))
 print("package byte sig match: " + str(bytes_to_hex(sign_bytes(seed, empty)) == sig_hex))
 print("package byte verify valid: " + str(verify_bytes(pk, empty, hex_to_bytes(sig_hex))))
-
-fresh = signing_key_generate()
-print("package fresh key length: " + str(len(fresh.to_bytes()) == 64))
