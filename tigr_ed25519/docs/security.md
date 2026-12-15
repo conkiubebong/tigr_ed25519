@@ -50,7 +50,7 @@ main()
 
 Uppercase hex is refused; lowercase it first. Release v0.1.7 and earlier check none of this: they read unknown characters as zero, stop on odd lengths and accept a seed of any length.
 
-`hex_to_bytes`, which `ed25519_api` re-exports from `tigr-bytesutil`, still does not validate its input.
+`hex_to_bytes`, which `ed25519_api` re-exports from `tigr_bytesutil`, still does not validate its input.
 
 ## Tested platforms
 

@@ -1,4 +1,4 @@
-# tigr-ed25519
+# tigr_ed25519
 
 Ed25519 (RFC 8032) key generation, signing and verification in pure Tigr. Seeds, keys, messages and signatures are lowercase hex strings; a byte-list API is also available.
 
@@ -9,7 +9,7 @@ Ed25519 (RFC 8032) key generation, signing and verification in pure Tigr. Seeds,
 ## Install
 
 ```
-daomai install tigr-ed25519
+daomai install tigr_ed25519
 ```
 
 ## Quick start

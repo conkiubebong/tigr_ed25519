@@ -1,12 +1,12 @@
 # Module map
 
-Generated from the current .tg source tree for **tigr-ed25519**.
+Generated from the current .tg source tree for **tigr_ed25519**.
 
 - Distribution/import identifiers: `ed25519_api, gf25519_and_points, sha512`; main import `tigr_ed25519` (not yet in `update.json`, added at the next release)
 
 ## Capabilities
 
-Install with `daomai install tigr-ed25519`. Imports: `tigr_ed25519` (from the next release), `ed25519_api`, `gf25519_and_points`, `sha512`. Dependencies: `tigr-bytesutil`. Verified targets: Windows x64, native release build. See the [install commands and example](../README.md#install) and the [documentation](docs/README.md).
+Install with `daomai install tigr_ed25519`. Imports: `tigr_ed25519` (from the next release), `ed25519_api`, `gf25519_and_points`, `sha512`. Dependencies: `tigr_bytesutil`. Verified targets: Windows x64, native release build. See the [install commands and example](../README.md#install) and the [documentation](docs/README.md).
 
 | Task | Public API | Source owner |
 | --- | --- | --- |
