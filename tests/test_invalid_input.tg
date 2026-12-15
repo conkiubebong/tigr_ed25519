@@ -1,5 +1,5 @@
 # Seeds, byte lists and hex text from outside must be refused, never read as something else.
-# Exit status 1 when a check fails. Needs tigr-bytesutil on the module path.
+# Exit status 1 when a check fails. Needs tigr_bytesutil on the module path.
 import sys
 
 from tigr_ed25519 import SigningKey, VerifyingKey, signing_key_from_bytes, derive_public_key_bytes, sign_bytes, verify_bytes

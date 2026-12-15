@@ -1,6 +1,10 @@
 {
   "name": "tigr_ed25519",
   "description": "Generate keys, sign messages and verify Ed25519 signatures.",
+  "summary": "Ed25519 (RFC 8032) key generation, signing and verification in pure Tigr using hex strings; not constant-time.",
+  "domain": "crypto",
+  "use_when": "Sign or verify Ed25519 signatures; use v0.1.8 or later, since earlier releases generate weak keys.",
+  "keywords": ["ed25519", "rfc 8032", "signature", "sign", "verify", "eddsa", "public key"],
   "latest": "v0.2.0",
   "versions": {
     "v0.1.6": {

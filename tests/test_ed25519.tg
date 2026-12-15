@@ -2,9 +2,9 @@
 # gf25519_and_points.tg), added by the 2026-12-02 import hygiene pass. Same
 # RFC 8032 section 7.1 TEST 2 checks, same output, as the historical
 # single-file combined_and_verified.tg. Run from this directory with
-# tigr-bytesutil on TIGR_PATH:
+# tigr_bytesutil on TIGR_PATH:
 #
-#   $env:TIGR_PATH = "<new-repos>\tigr-bytesutil"
+#   $env:TIGR_PATH = "<new-repos>\tigr_bytesutil"
 #   tigr run test_ed25519.tg
 
 from ed25519_api import SigningKey, VerifyingKey, signing_key_from_bytes

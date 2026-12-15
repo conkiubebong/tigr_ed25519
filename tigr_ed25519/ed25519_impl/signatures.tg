@@ -16,19 +16,19 @@
 # signing_key_generate takes its seed from BCryptGenRandom (Windows). On Linux
 # that call traps, so no key is made; the rest of the module works there.
 #
-# Seeds and hex text are checked before use: tigr-bytesutil's hex_to_bytes
+# Seeds and hex text are checked before use: tigr_bytesutil's hex_to_bytes
 # reads an unknown character (uppercase too) as zero.
 #
 # CONSOLIDATION (2026-12-02 cross-repo duplication audit): the hex<->bytes
 # codec that used to be hand-rolled here (hex_char_value/hex_to_bytes/
 # bytes_to_hex) was byte-for-byte identical to an independent copy in
-# tigr-zip, and the same algorithm (different code style) as copies in
-# tigr-binformat/tigr-deflate/tigr-minidb. It now comes from the
-# canonical `tigr-bytesutil/hexcodec.tg`.
+# tigr_zip, and the same algorithm (different code style) as copies in
+# tigr_binformat/tigr_deflate/tigr_minidb. It now comes from the
+# canonical `tigr_bytesutil/hexcodec.tg`.
 #
 # UPDATE (2026-12-02 import hygiene pass): this split file is now the real
 # entry point. It imports the root modules sha512.tg and
-# gf25519_and_points.tg, and `hexcodec` from tigr-bytesutil through TIGR_PATH (the
+# gf25519_and_points.tg, and `hexcodec` from tigr_bytesutil through TIGR_PATH (the
 # same-directory hexcodec.tg copy was deleted - two copies of one module in
 # one program collide, E0907). `import random` was also missing here.
 # `combined_and_verified.tg` is the historical single-file build; the
