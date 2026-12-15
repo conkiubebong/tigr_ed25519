@@ -4,8 +4,16 @@
   "summary": "Ed25519 (RFC 8032) key generation, signing and verification in pure Tigr using hex strings; not constant-time.",
   "domain": "crypto",
   "use_when": "Sign or verify Ed25519 signatures; use v0.1.8 or later, since earlier releases generate weak keys.",
-  "keywords": ["ed25519", "rfc 8032", "signature", "sign", "verify", "eddsa", "public key"],
-  "latest": "v0.2.0",
+  "keywords": [
+    "ed25519",
+    "rfc 8032",
+    "signature",
+    "sign",
+    "verify",
+    "eddsa",
+    "public key"
+  ],
+  "latest": "v0.2.1",
   "versions": {
     "v0.1.6": {
       "sha256": "fc3f5441de1dad2bdf449b2d3af20676e9b02a8d55b6bb5fe415525717aa1ddb",
@@ -29,6 +37,14 @@
       "date": "2026-12-15",
       "dependencies": {
         "tigr_bytesutil": "v0.2.0"
+      }
+    },
+    "v0.2.1": {
+      "url": "https://github.com/conkiubebong/tigr_ed25519/releases/download/v0.2.1/tigr_ed25519-v0.2.1.zip",
+      "sha256": "c4990737667d7546370d8694071ddc0188f9b55c1e5c83e9a18448ca9c54dc9e",
+      "date": "2026-12-15",
+      "dependencies": {
+        "tigr_bytesutil": "v0.2.1"
       }
     }
   },
